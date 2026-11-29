@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>標準世帯ライフプラン・資産シミュレーション（子供人数可変）</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;background:#f5f7fa;color:#222}header{background:#17324d;color:#fff;padding:22px 18px}header h1{margin:0 0 6px;font-size:24px}header p{margin:0;opacity:.9;font-size:13px}.wrap{max-width:1000px;margin:auto;padding:18px}.grid{display:grid;grid-template-columns:1fr;gap:18px}.card{background:#fff;border:1px solid #dfe5eb;border-radius:12px;padding:16px;box-shadow:0 2px 8px #00000008;margin-bottom:16px}.card h2{font-size:17px;margin:0 0 14px}.formgrid{display:grid;grid-template-columns:1fr;gap:6px 10px;align-items:center}.formgrid label{font-size:13px;font-weight:600;color:#334155}.formgrid input,.formgrid select{width:25%;padding:8px;border:1px solid #cbd5df;border-radius:7px;font-size:14px}.subgroup{background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;margin-top:6px}.subgroup h3{font-size:14px;margin:0 0 8px;color:#1e293b}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button{border:0;border-radius:8px;padding:9px 13px;background:#17324d;color:#fff;cursor:pointer}button.secondary{background:#64748b}button.light{background:#e8eef4;color:#17324d}.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{border:1px solid #dfe5eb;border-radius:10px;padding:12px;background:#fbfcfd}.metric .label{font-size:12px;color:#667}.metric .value{font-size:20px;font-weight:700;margin-top:4px}.metric.warn .value{color:#b42318}.metric.good .value{color:#16794b}.chartbox{height:360px;position:relative}.chartbox canvas{width:100%;height:100%;display:block}.tablewrap{overflow:auto;max-height:560px;border:1px solid #e0e5ea;border-radius:8px}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}th,td{padding:7px 9px;border-bottom:1px solid #e9edf1;text-align:right}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1}thead th{position:sticky;top:0;background:#eef3f7;z-index:2}.note{font-size:12px;color:#586575;line-height:1.6}.danger{color:#b42318;font-weight:700}.ok{color:#16794b;font-weight:700}@media(max-width:900px){.metrics{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>標準世帯ライフプラン・資産シミュレーション</h1><p>2026年11月版（iDeCo拠出限度額の改正に対応）／単位：万円・年。子供人数可変対応版</p></div></header>
+<div class="wrap">
+<div class="grid">
+
+<!-- ① 家族・基本条件 -->
+<div class="card"><h2>① 家族・基本条件</h2><div class="formgrid">
+<label>開始年</label><input id="startYear" type="number" value="2026">
+<label>夫の現在年齢</label><input id="husbandAge" type="number" value="40">
+<label>妻の現在年齢</label><input id="wifeAge" type="number" value="38">
+<label>子供の人数（0〜5人）</label><select id="childCount" onchange="updateChildInputs()"><option value="0">0人</option><option value="1">1人</option><option value="2" selected>2人</option><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option></select>
+<div id="childAgeContainer" style="grid-column:1/-1; display:contents;"></div>
+<label>シミュレーション終了年齢（夫基準）</label><input id="endAge" type="number" value="90">
+</div></div>
+
+<!-- ② 資産・退職金・不動産・ローン -->
+<div class="card"><h2>② 資産・退職金・不動産・ローン</h2><div class="formgrid">
+<label>現在の預貯金</label><input id="currentSavings" type="number" value="500">
+<label>現在の投資信託等</label><input id="currentInvest" type="number" value="300">
+<label>夫の定年退職年齢</label><input id="husbandRetireAge" type="number" value="65">
+<label>夫の退職金（万円）</label><input id="husbandRetirementBonus" type="number" value="1500">
+<label>夫の退職金・勤続年数</label><input id="husbandRetirementServiceYears" type="number" min="1" value="30">
+<label>妻の定年退職年齢</label><input id="wifeRetireAge" type="number" value="65">
+<label>妻の退職金（万円）</label><input id="wifeRetirementBonus" type="number" value="1000">
+<label>妻の退職金・勤続年数</label><input id="wifeRetirementServiceYears" type="number" min="1" value="30">
+<label>住宅ローン残高</label><input id="mortgageBalance" type="number" value="2000">
+<label>住宅ローン金利（%）</label><input id="mortgageRate" type="number" step="0.1" value="1.0">
+<label>毎年の住宅ローン返済額（万円/年）</label><input id="mortgageAnnual" type="number" value="120">
+<label>ローン完済予定年齢（夫基準）</label><input id="mortgageEndAge" type="number" value="60">
+</div></div>
+
+<!-- ③ 収入・年金 -->
+<div class="card"><h2>③ 収入・年金</h2><div class="formgrid">
+<label>夫 現役時年間手取り</label><input id="husbandIncome" type="number" value="600">
+<label>夫 年収成長率（%）</label><input id="husbandGrowth" type="number" step="0.1" value="1.0">
+<label>夫 60歳からの再雇用年間手取り</label><input id="husbandReemploymentIncome" type="number" value="300">
+<label>夫 再雇用給与の年変動率（%）</label><input id="husbandReemploymentGrowth" type="number" step="0.1" value="0">
+<label>夫 65歳時点の公的年金年額</label><input id="husbandPension" type="number" value="180">
+<label>夫 公的年金受給開始年齢</label>
+<select id="husbandPensionStartAge">
+  <option value="60">60歳</option><option value="61">61歳</option><option value="62">62歳</option>
+  <option value="63">63歳</option><option value="64">64歳</option><option value="65" selected>65歳</option>
+  <option value="66">66歳</option><option value="67">67歳</option><option value="68">68歳</option>
+  <option value="69">69歳</option><option value="70">70歳</option><option value="71">71歳</option>
+  <option value="72">72歳</option><option value="73">73歳</option><option value="74">74歳</option>
+  <option value="75">75歳</option>
+</select>
+<label>妻 現役時年間手取り</label><input id="wifeIncome" type="number" value="300">
+<label>妻 年収成長率（%）</label><input id="wifeGrowth" type="number" step="0.1" value="0.5">
+<label>妻 65歳時点の公的年金年額</label><input id="wifePension" type="number" value="130">
+<label>妻 公的年金受給開始年齢</label>
+<select id="wifePensionStartAge">
+  <option value="60">60歳</option><option value="61">61歳</option><option value="62">62歳</option>
+  <option value="63">63歳</option><option value="64">64歳</option><option value="65" selected>65歳</option>
+  <option value="66">66歳</option><option value="67">67歳</option><option value="68">68歳</option>
+  <option value="69">69歳</option><option value="70">70歳</option><option value="71">71歳</option>
+  <option value="72">72歳</option><option value="73">73歳</option><option value="74">74歳</option>
+  <option value="75">75歳</option>
+</select>
+</div></div>
+
+<!-- ④ NISA・企業年金・企業型DC・iDeCo・個人年金 -->
+<div class="card"><h2>④ NISA・企業年金・企業型DC・iDeCo・個人年金</h2>
+
+<div class="subgroup">
+<h3>夫のNISA</h3><div class="formgrid">
+<label>NISA現在残高</label><input id="husbandNisaBalance" type="number" value="0">
+<label>NISA年間拠出額</label><input id="husbandNisaContribution" type="number" value="0">
+<label>NISA想定運用利率（%）</label><input id="husbandNisaRate" type="number" step="0.1" value="3.0">
+<label>NISA受取開始年齢</label><input id="husbandNisaStartAge" type="number" min="0" max="100" value="65">
+<label>NISA受取方法</label><select id="husbandNisaMode">
+<option value="asset" selected>資産として保有</option><option value="lump">一時金</option><option value="annuity">年金</option></select>
+<label>NISA年金受取期間（年）</label><input id="husbandNisaPeriod" type="number" min="1" value="20">
+</div></div>
+
+<div class="subgroup">
+<h3>妻のNISA</h3><div class="formgrid">
+<label>NISA現在残高</label><input id="wifeNisaBalance" type="number" value="0">
+<label>NISA年間拠出額</label><input id="wifeNisaContribution" type="number" value="0">
+<label>NISA想定運用利率（%）</label><input id="wifeNisaRate" type="number" step="0.1" value="3.0">
+<label>NISA受取開始年齢</label><input id="wifeNisaStartAge" type="number" min="0" max="100" value="65">
+<label>NISA受取方法</label><select id="wifeNisaMode">
+<option value="asset" selected>資産として保有</option><option value="lump">一時金</option><option value="annuity">年金</option></select>
+<label>NISA年金受取期間（年）</label><input id="wifeNisaPeriod" type="number" min="1" value="20">
+</div></div>
+
+<div class="subgroup">
+<h3>夫の企業型DC・iDeCo</h3><div class="formgrid">
+<label>企業型DC 現在残高</label><input id="husbandCorporateDCBalance" type="number" value="0">
+<label>企業型DC 年間拠出額</label><input id="husbandCorporateDCContribution" type="number" value="0">
+<label>企業型DC 自分負担分（年間・マッチング拠出等）</label><input id="husbandCorporateDCSelfContribution" type="number" value="0">
+<label>企業型DC 想定運用利率（%）</label><input id="husbandCorporateDCRate" type="number" step="0.1" value="3.0">
+<label>企業型DC 受取開始年齢</label><input id="husbandCorporateDCStartAge" type="number" min="60" max="100" value="65">
+<label>企業型DC 受取方法</label><select id="husbandCorporateDCMode">
+<option value="annuity" selected>年金</option><option value="lump">一時金</option><option value="hybrid">退職所得控除内一時受取＋残り年金</option></select>
+<label>企業型DC 年金受取期間（年）</label><input id="husbandCorporateDCPeriod" type="number" min="1" value="20">
+<label>企業型DC 拠出終了年齢</label><input id="husbandCorporateDCEndContributionAge" type="number" min="0" max="100" value="65">
+<label>企業型DC 加入期間（年・退職所得控除計算用）</label><input id="husbandCorporateDCServiceYears" type="number" min="1" value="20">
+
+<label>iDeCo 現在残高</label><input id="husbandIdecoBalance" type="number" value="0">
+<label>iDeCo 年間拠出額</label><input id="husbandIdecoContribution" type="number" value="0">
+<label>iDeCo 想定運用利率（%）</label><input id="husbandIdecoRate" type="number" step="0.1" value="3.0">
+<label>iDeCo 受取開始年齢</label><input id="husbandIdecoStartAge" type="number" min="60" max="100" value="65">
+<label>iDeCo 受取方法</label><select id="husbandIdecoMode">
+<option value="annuity" selected>年金</option><option value="lump">一時金</option><option value="hybrid">退職所得控除内一時受取＋残り年金</option></select>
+<label>iDeCo 年金受取期間（年）</label><input id="husbandIdecoPeriod" type="number" min="1" value="20">
+<label>iDeCo 拠出終了年齢</label><input id="husbandIdecoEndContributionAge" type="number" min="0" max="100" value="65">
+<label>iDeCo 加入期間（年・退職所得控除計算用）</label><input id="husbandIdecoServiceYears" type="number" min="1" value="20">
+<label>節税計算用の所得税率（iDeCo・DC自分負担分）</label><select id="husbandTaxRate">
+<option value="5">5%</option><option value="10">10%</option><option value="20" selected>20%</option><option value="23">23%</option><option value="33">33%</option><option value="40">40%</option><option value="45">45%</option></select>
+</div></div>
+
+<div class="subgroup">
+<h3>妻の企業型DC・iDeCo</h3><div class="formgrid">
+<label>企業型DC 現在残高</label><input id="wifeCorporateDCBalance" type="number" value="0">
+<label>企業型DC 年間拠出額</label><input id="wifeCorporateDCContribution" type="number" value="0">
+<label>企業型DC 自分負担分（年間・マッチング拠出等）</label><input id="wifeCorporateDCSelfContribution" type="number" value="0">
+<label>企業型DC 想定運用利率（%）</label><input id="wifeCorporateDCRate" type="number" step="0.1" value="3.0">
+<label>企業型DC 受取開始年齢</label><input id="wifeCorporateDCStartAge" type="number" min="60" max="100" value="65">
+<label>企業型DC 受取方法</label><select id="wifeCorporateDCMode">
+<option value="annuity" selected>年金</option><option value="lump">一時金</option><option value="hybrid">退職所得控除内一時受取＋残り年金</option></select>
+<label>企業型DC 年金受取期間（年）</label><input id="wifeCorporateDCPeriod" type="number" min="1" value="20">
+<label>企業型DC 拠出終了年齢</label><input id="wifeCorporateDCEndContributionAge" type="number" min="0" max="100" value="65">
+<label>企業型DC 加入期間（年・退職所得控除計算用）</label><input id="wifeCorporateDCServiceYears" type="number" min="1" value="20">
+
+<label>iDeCo 現在残高</label><input id="wifeIdecoBalance" type="number" value="0">
+<label>iDeCo 年間拠出額</label><input id="wifeIdecoContribution" type="number" value="0">
+<label>iDeCo 想定運用利率（%）</label><input id="wifeIdecoRate" type="number" step="0.1" value="3.0">
+<label>iDeCo 受取開始年齢</label><input id="wifeIdecoStartAge" type="number" min="60" max="100" value="65">
+<label>iDeCo 受取方法</label><select id="wifeIdecoMode">
+<option value="annuity" selected>年金</option><option value="lump">一時金</option><option value="hybrid">退職所得控除内一時受取＋残り年金</option></select>
+<label>iDeCo 年金受取期間（年）</label><input id="wifeIdecoPeriod" type="number" min="1" value="20">
+<label>iDeCo 拠出終了年齢</label><input id="wifeIdecoEndContributionAge" type="number" min="0" max="100" value="65">
+<label>iDeCo 加入期間（年・退職所得控除計算用）</label><input id="wifeIdecoServiceYears" type="number" min="1" value="20">
+<label>節税計算用の所得税率（iDeCo・DC自分負担分）</label><select id="wifeTaxRate">
+<option value="5">5%</option><option value="10">10%</option><option value="20" selected>20%</option><option value="23">23%</option><option value="33">33%</option><option value="40">40%</option><option value="45">45%</option></select>
+</div></div>
+
+<div class="subgroup">
+<h3>企業年金・個人年金（年間受取額を直接入力）</h3><div class="formgrid">
+<label>夫 企業年金・年間受取額</label><input id="husbandCorporatePension" type="number" value="0">
+<label>夫 企業年金・受取開始年齢</label><input id="husbandCorporatePensionStartAge" type="number" min="60" max="100" value="65">
+<label>夫 企業年金・受給期間</label><select id="husbandCorporatePensionPeriod"><option value="5">5年</option><option value="6">6年</option><option value="7">7年</option><option value="8">8年</option><option value="9">9年</option><option value="10">10年</option><option value="11">11年</option><option value="12">12年</option><option value="13">13年</option><option value="14">14年</option><option value="15">15年</option><option value="16">16年</option><option value="17">17年</option><option value="18">18年</option><option value="19">19年</option><option value="20" selected>20年</option><option value="25">25年</option><option value="30">30年</option><option value="35">35年</option><option value="40">40年</option><option value="45">45年</option><option value="50">50年</option></select>
+<label>夫 個人年金・年間受取額</label><input id="husbandPrivatePension" type="number" value="0">
+<label>夫 個人年金・受取開始年齢</label><input id="husbandPrivatePensionStartAge" type="number" min="60" max="100" value="65">
+<label>夫 個人年金・受給期間</label><select id="husbandPrivatePensionPeriod"><option value="5">5年</option><option value="6">6年</option><option value="7">7年</option><option value="8">8年</option><option value="9">9年</option><option value="10">10年</option><option value="11">11年</option><option value="12">12年</option><option value="13">13年</option><option value="14">14年</option><option value="15">15年</option><option value="16">16年</option><option value="17">17年</option><option value="18">18年</option><option value="19">19年</option><option value="20" selected>20年</option><option value="25">25年</option><option value="30">30年</option><option value="35">35年</option><option value="40">40年</option><option value="45">45年</option><option value="50">50年</option></select>
+<label>妻 企業年金・年間受取額</label><input id="wifeCorporatePension" type="number" value="0">
+<label>妻 企業年金・受取開始年齢</label><input id="wifeCorporatePensionStartAge" type="number" min="60" max="100" value="65">
+<label>妻 企業年金・受給期間</label><select id="wifeCorporatePensionPeriod"><option value="5">5年</option><option value="6">6年</option><option value="7">7年</option><option value="8">8年</option><option value="9">9年</option><option value="10">10年</option><option value="11">11年</option><option value="12">12年</option><option value="13">13年</option><option value="14">14年</option><option value="15">15年</option><option value="16">16年</option><option value="17">17年</option><option value="18">18年</option><option value="19">19年</option><option value="20" selected>20年</option><option value="25">25年</option><option value="30">30年</option><option value="35">35年</option><option value="40">40年</option><option value="45">45年</option><option value="50">50年</option></select>
+<label>妻 個人年金・年間受取額</label><input id="wifePrivatePension" type="number" value="0">
+<label>妻 個人年金・受取開始年齢</label><input id="wifePrivatePensionStartAge" type="number" min="60" max="100" value="65">
+<label>妻 個人年金・受給期間</label><select id="wifePrivatePensionPeriod"><option value="5">5年</option><option value="6">6年</option><option value="7">7年</option><option value="8">8年</option><option value="9">9年</option><option value="10">10年</option><option value="11">11年</option><option value="12">12年</option><option value="13">13年</option><option value="14">14年</option><option value="15">15年</option><option value="16">16年</option><option value="17">17年</option><option value="18">18年</option><option value="19">19年</option><option value="20" selected>20年</option><option value="25">25年</option><option value="30">30年</option><option value="35">35年</option><option value="40">40年</option><option value="45">45年</option><option value="50">50年</option></select>
+</div></div>
+
+<p class="note">NISAは非課税運用資産として管理します。2026年10月時点の成人向けNISAは年間投資枠360万円、非課税保有限度額1,800万円（成長投資枠は1,200万円内数）です。入力値が枠を超えても自動補正はせず、シミュレーション上の入力値をそのまま計算します。NISAの「年金」は指定期間で均等に取り崩す簡易計算です。<br>退職所得については、2026年以降の現行制度を反映し、通常の退職手当等は原則「前年以前4年内」、2026年1月1日以後に受ける確定拠出年金の老齢一時金は「前年以前9年内」、DC一時金を受ける年は「前年以前19年内」の退職手当等との勤続期間の重複を考慮します。重複期間に応じて退職所得控除額を減額し、DC・iDeCoの「退職所得控除内一時受取＋残り年金」は、この計算後の控除額を上限に一時金を計算します。これは実際の申告書・個別の加入履歴を完全再現するものではなく、入力した勤続年数・加入期間を基にしたシミュレーションです。税率・住民税・社会保険料は別途の設定が必要です。</p>
+</div>
+
+<!-- ⑤ 教育費・子供の独立 -->
+<div class="card"><h2>⑤ 教育費・子供の独立</h2><div class="formgrid">
+<label>子供1人あたりの年間教育費（小中高・平均）</label><input id="eduSchool" type="number" value="60">
+<label>子供1人あたりの年間教育費（大学・4年間）</label><input id="eduUni" type="number" value="150">
+<label>子供が独立（就職・巣立ち）する年齢</label><input id="childIndependentAge" type="number" value="22">
+</div></div>
+
+<!-- ⑥ 基本生活費・運用利率 -->
+<div class="card"><h2>⑥ 基本生活費・運用利率</h2><div class="formgrid">
+<label>基本生活費（家族同居時・年間）</label><input id="baseLiving" type="number" value="350">
+<label>子供独立後の生活費（夫婦のみ・年間）</label><input id="postLiving" type="number" value="280">
+<label>生活費インフレ率（%）</label><input id="inflation" type="number" step="0.1" value="1.0">
+<label><strong>預貯金の想定利率（%）</strong></label><input id="savingsRate" type="number" step="0.05" value="0.05">
+<label><strong>投資信託等の想定利率（%）</strong></label><input id="investRate" type="number" step="0.1" value="3.0">
+</div><div class="buttons"><button onclick="loadSample()">標準例に戻す</button><button class="light" onclick="window.print()">印刷</button></div></div>
+
+<!-- 結果セクション -->
+<div class="card"><h2>結果サマリー</h2><div class="metrics">
+<div class="metric"><div class="label">資産が枯渇せずに維持できるか</div><div class="value" id="mSafeAge">—</div></div>
+<div class="metric"><div class="label">不足する場合の総額（最大赤字）</div><div class="value" id="mShortfall">—</div></div>
+<div class="metric"><div class="label">期間中の最低資産残高</div><div class="value" id="mMinAsset">—</div></div>
+<div class="metric"><div class="label">最終時点の資産残高</div><div class="value" id="mFinalAsset">—</div></div>
+<div class="metric"><div class="label">iDeCo・DC自分負担分の節税額（累計）</div><div class="value" id="mTaxSavingTotal">—</div></div>
+</div><p id="summary" class="note" style="margin-top:12px"></p><div id="limitWarnings" class="note" style="margin-top:10px;color:#b42318;font-weight:600;line-height:1.7"></div></div>
+
+<div class="card"><h2>退職所得控除・受取時期の調整結果</h2><p class="note">退職金・企業型DC・iDeCoのうち、一時金として受け取るものを表示します。2026年以降の制度に基づき、受取年の前後関係から4年・9年・19年の重複調整を行います。退職所得金額は原則として「一時金－調整後退職所得控除額」の1/2です。一時金は、退職所得にかかる所得税（復興特別所得税を含む）と住民税を差し引いた手取りで資産に加算しています。退職所得控除には最低80万円の保証があり、重複調整後の控除額も80万円が下限です。</p><div id="retirementTableWrap"></div></div>
+
+<!-- 計算ロジック解説カード -->
+<div class="card">
+<h2>資産計算のロジック・算出方法</h2>
+<div class="note" style="line-height:1.8;">
+<strong>1. 資産の区分と運用</strong><br>
+・資産は「預貯金」と「投資信託等」に分かれ、それぞれ指定された想定利率で個別に複利運用されます。<br>
+・日々の収支の過不足（黒字・赤字）は、主に流動性のある**預貯金**の残高に反映されます。<br><br>
+<strong>2. ライフイベントの反映</strong><br>
+・<strong>教育費</strong>：設定された人数分の各子供の年齢に応じて、小中高期間または大学期間（18〜21歳）の年間教育費が合算されて家計支出に加算されます。<br>
+・<strong>独立</strong>：指定された年齢に達した子供全員が独立すると、生活費のベースが夫婦のみの金額に切り替わります。<br>
+・<strong>再雇用</strong>：夫は60歳から定年年齢まで、設定した再雇用年間手取りを基準に、設定した年変動率で収入を計算します。<br>
+・<strong>公的年金</strong>：65歳時点の年金額を基準に、受給開始年齢が65歳より早い場合は1年につき4.8％減、遅い場合は1年につき8.4％増として計算します。<br>・<strong>NISA</strong>：現在残高を指定利率で運用し、受取開始前まで年間拠出額を加算します。年金を選択した場合は指定期間で均等に取り崩します。NISAの運用益は非課税として計算します。<br>
+・<strong>企業型DC・iDeCo</strong>：現在残高に想定運用利率を反映し、拠出終了年齢まで年間拠出額を加算します。受取時は「一時金」「年金」「退職所得控除内一時受取＋残り年金」を選択できます。<br>
+・<strong>節税額</strong>：iDeCoの拠出額と企業型DCの自分負担分（マッチング拠出等）は全額が所得控除の対象になるため、節税額＝（iDeCo年間拠出額＋DC自分負担分）×（所得税率×1.021＋住民税10％）で概算し、拠出している年の預貯金に加算します。所得税率は、課税所得に応じた限界税率を夫・妻それぞれ選択してください。<br>
+・<strong>iDeCoの拠出限度額</strong>：会社員（第2号）の上限は、2026年11月分までは企業年金がない場合で月2.3万円、企業型DC等がある場合はiDeCo分が月2万円かつ企業型DC等との合計で月5.5万円です。2026年12月分からは、企業年金等と合わせて月6.2万円（年74.4万円）に引き上げられます（令和7年の年金制度改正）。入力した拠出額がその年の限度額を超える年がある場合は、結果サマリーに警告を表示します。計算自体は入力どおり行い、節税額も入力どおり概算します（上限を超える拠出は実際にはできません）。また、2026年12月からは、iDeCoに加入・拠出できる年齢が70歳未満まで広がります（一定の要件を満たす場合）。<br>
+・<strong>私的年金</strong>：企業年金・個人年金は、受取開始年齢と受給期間（5～50年）を設定できます。50年はシミュレーション上「終身」として扱います。
+・<strong>退職金</strong>：夫・妻がそれぞれの定年退職年齢に達した年に、退職金が預貯金に一括加算されます。
+</div>
+</div>
+
+<div class="card"><h2>世帯の資産残高推移</h2><div class="chartbox"><canvas id="chart"></canvas></div></div>
+
+<div class="card"><h2>年次キャッシュフロー</h2><div class="tablewrap"><table id="table"><thead></thead><tbody></tbody></table></div></div>
+
+<div class="card"><h2>注意</h2><p class="note">このシミュレーションは相談用の試算です。実際の税制・社会保険料・教育プラン・住宅ローン条件等を確認してご利用ください。<br>【計算の前提】現役時の収入は税金・社会保険料を差し引いた「手取り」で入力してください。公的年金・企業年金・個人年金と、企業型DC・iDeCoの年金受取についても、税金と健康保険料・介護保険料を差し引いた手取り額で入力する前提とし、本ツールでは年金への課税と老後の保険料は計算しません。一方、退職金と企業型DC・iDeCoの一時金は、退職所得の税額を差し引いて加算します。総資産は金融資産のみで計算しています（不動産は含みません）。NISA・iDeCoの年間拠出額と企業型DCの自分負担分は、拠出している年の本人の収入（給料）から差し引いて計算しています（企業型DCの会社負担分は差し引きません）。住宅ローンは完済予定年齢までに返済が終わる設定を前提としています。教育費にはインフレ率を適用していません。iDeCoと企業型DCの自分負担分については、所得控除による節税額を、選択した所得税率（限界税率）×1.021（復興特別所得税を含む）＋住民税10％で概算し、拠出している年だけ預貯金に加算しています。実際の節税額は、その年の課税所得によって変わります。iDeCoの拠出限度額は、2026年11月分までは月2.3万円（企業型DC等がある場合はiDeCo分が月2万円・合計月5.5万円）、2026年12月分からは企業年金等と合わせて月6.2万円です。本ツールでは限度額を超える入力でも計算は入力どおり行い、超える年がある場合は結果サマリーに警告を表示します。また、iDeCoの加入・拠出は2026年12月から70歳未満まで可能になりますが、加入資格の細かい要件は判定していません。</p></div>
+</div></div>
+
+<script>
+const baseIds=['startYear','husbandAge','wifeAge','childCount','endAge','currentSavings','currentInvest','husbandRetireAge','husbandRetirementBonus','husbandRetirementServiceYears','wifeRetireAge','wifeRetirementBonus','wifeRetirementServiceYears','mortgageBalance','mortgageRate','mortgageAnnual','mortgageEndAge','husbandIncome','husbandGrowth','husbandReemploymentIncome','husbandReemploymentGrowth','husbandPension','wifeIncome','wifeGrowth','wifePension','eduSchool','eduUni','childIndependentAge','baseLiving','postLiving','inflation','savingsRate','investRate','husbandPensionStartAge','wifePensionStartAge','husbandCorporatePension','husbandCorporatePensionStartAge','husbandCorporateDC','husbandCorporateDCStartAge','husbandIdeco','husbandIdecoStartAge','husbandPrivatePension','husbandPrivatePensionStartAge','wifeCorporatePension','wifeCorporatePensionStartAge','wifeCorporateDC','wifeCorporateDCStartAge','wifeIdeco','wifeIdecoStartAge','wifePrivatePension','wifePrivatePensionStartAge','husbandNisaBalance','husbandNisaContribution','husbandNisaRate','husbandNisaStartAge','husbandNisaMode','husbandNisaPeriod','wifeNisaBalance','wifeNisaContribution','wifeNisaRate','wifeNisaStartAge','wifeNisaMode','wifeNisaPeriod','husbandCorporateDCBalance','husbandCorporateDCContribution','husbandCorporateDCRate','husbandCorporateDCMode','husbandCorporateDCPeriod','husbandCorporateDCEndContributionAge','husbandCorporateDCServiceYears','husbandIdecoBalance','husbandIdecoContribution','husbandIdecoRate','husbandIdecoMode','husbandIdecoPeriod','husbandIdecoEndContributionAge','husbandIdecoServiceYears','wifeCorporateDCBalance','wifeCorporateDCContribution','wifeCorporateDCRate','wifeCorporateDCMode','wifeCorporateDCPeriod','wifeCorporateDCEndContributionAge','wifeCorporateDCServiceYears','wifeIdecoBalance','wifeIdecoContribution','wifeIdecoRate','wifeIdecoMode','wifeIdecoPeriod','wifeIdecoEndContributionAge','wifeIdecoServiceYears','husbandCorporateDCSelfContribution','wifeCorporateDCSelfContribution','husbandTaxRate','wifeTaxRate'];
+const $=id=>document.getElementById(id); const n=id=>Number($(id)?.value)||0;
+function yen(x){return Math.round(x).toLocaleString('ja-JP')+'万円'}
+function loadSample(){location.reload()}
+let lastRows=[];
+
+// 子供の年齢入力欄を動的生成
+function updateChildInputs(){
+ const count=Number($('childCount').value);
+ const container=$('childAgeContainer');
+ container.innerHTML='';
+ const defaultAges=[10, 7, 4, 1, 0];
+ for(let i=0; i<count; i++){
+  const label=document.createElement('label');
+  label.textContent=`第${i+1}子の現在年齢`;
+  const input=document.createElement('input');
+  input.type='number';
+  input.id=`child${i+1}Age`;
+  input.value=defaultAges[i] !== undefined ? defaultAges[i] : 0;
+  input.addEventListener('input', calc);
+  container.appendChild(label);
+  container.appendChild(input);
+ }
+ calc();
+}
+
+
+// NISA・DC・iDeCoの資産受取シミュレーション
+const retirementAccounts = {};
+const retirementEvents = { husband: [], wife: [] };
+
+function rawDeductionFromYears(years){
+  const y=Math.max(0, Math.ceil(Number(years)||0));
+  return y<=20 ? 40*y : 800 + 70*(y-20);
+}
+
+function deductionFromYears(years){
+  const y=Math.max(0, Math.ceil(Number(years)||0));
+  if(y===0) return 0;
+  // 退職所得控除には最低80万円の保証がある（国税庁タックスアンサーNo.1420）
+  return Math.max(80, rawDeductionFromYears(y));
+}
+
+// 退職所得金額（万円）に対する所得税額（万円）。分離課税・速算表＋復興特別所得税2.1%
+function retirementIncomeTax(taxable){
+  let t;
+  if(taxable<=195) t=taxable*0.05;
+  else if(taxable<=330) t=taxable*0.10-9.75;
+  else if(taxable<=695) t=taxable*0.20-42.75;
+  else if(taxable<=900) t=taxable*0.23-63.6;
+  else if(taxable<=1800) t=taxable*0.33-153.6;
+  else if(taxable<=4000) t=taxable*0.40-279.6;
+  else t=taxable*0.45-479.6;
+  return Math.max(0,t)*1.021;
+}
+
+// 退職所得の税額合計（所得税＋住民税10%）。いずれも万円単位
+function retirementTaxTotal(taxable){
+  if(taxable<=0) return 0;
+  return retirementIncomeTax(taxable) + taxable*0.10;
+}
+
+function intervalFromEnd(endAge, years){
+  const y=Math.max(0, Math.ceil(Number(years)||0));
+  return {start:endAge-y, end:endAge};
+}
+
+function overlapYears(a,b){
+  const start=Math.max(a.start,b.start);
+  const end=Math.min(a.end,b.end);
+  return Math.max(0, Math.floor(end-start));
+}
+
+function eventWindow(event, currentYear){
+  // event.year is the calendar payout year; use age as the end of the modeled service period.
+  return event.window;
+}
+
+function priorEventApplies(current, prior){
+  if(prior.year>=current.year) return false;
+  const gap=current.year-prior.year;
+  if(current.kind==='dc') return gap<=19;
+  // Ordinary retirement payment: a DC lump received from 2026 onward within 9 years
+  // causes the special 9-year rule; otherwise ordinary 4-year rule applies.
+  if(prior.kind==='dc' && prior.year>=2026) return gap<=9;
+  return gap<=4;
+}
+
+function effectivePriorWindow(ev){
+  // 前の退職手当等の収入額が元の退職所得控除額に満たない場合、
+  // 国税庁の取扱いに合わせ、金額に対応する期間だけを重複調整の対象とする簡易再現。
+  const base=deductionFromYears(ev.serviceYears);
+  if(ev.amount>=base) return ev.window;
+  let y=0;
+  if(ev.amount<=800) y=Math.floor(ev.amount/40);
+  else y=Math.floor((ev.amount-800)/70+20);
+  return {start:ev.window.start,end:Math.min(ev.window.end,ev.window.start+Math.max(0,y))};
+}
+
+function adjustedDeduction(person, current){
+  const base=deductionFromYears(current.serviceYears);
+  const prior=retirementEvents[person]||[];
+  const intervals=[];
+  for(const ev of prior){
+    if(!priorEventApplies(current,ev)) continue;
+    const pw=effectivePriorWindow(ev);
+    const start=Math.max(current.window.start,pw.start);
+    const end=Math.min(current.window.end,pw.end);
+    if(end>start) intervals.push([start,end]);
+  }
+  // 複数の前回受給期間が重なる場合は二重控除しない。
+  intervals.sort((a,b)=>a[0]-b[0]);
+  let union=0, cs=null, ce=null;
+  for(const [a,b] of intervals){
+    if(cs===null){cs=a;ce=b;continue;}
+    if(a<=ce) ce=Math.max(ce,b);
+    else {union+=ce-cs;cs=a;ce=b;}
+  }
+  if(cs!==null) union+=ce-cs;
+  const reductionYears=Math.min(Math.ceil(current.serviceYears),Math.max(0,Math.floor(union)));
+  // 調整後の退職所得控除額にも最低80万円の下限がある（所得税法第30条）
+  const adjusted=reductionYears>0 ? Math.max(80,base-rawDeductionFromYears(reductionYears)) : base;
+  let rule='なし（重複なし）';
+  const hasPriorDC9=prior.some(ev=>ev.kind==='dc' && ev.year>=2026 && current.year-ev.year<=9);
+  const hasPriorAny4=prior.some(ev=>ev.year>=current.year-4 && current.year-ev.year<=4);
+  const hasPriorAny19=prior.some(ev=>current.year-ev.year<=19);
+  if(reductionYears>0){
+    if(current.kind==='dc') rule='19年ルール：過去19年内の退職手当等との重複を調整';
+    else if(hasPriorDC9) rule='9年ルール：2026年以後のDC一時金との重複を調整';
+    else rule='4年ルール：過去4年内の退職手当等との重複を調整';
+  } else if(current.kind==='dc' && hasPriorAny19){
+    rule='19年ルールの対象期間内だが重複なし';
+  }
+  return {baseDeduction:base, reductionYears, adjustedDeduction:adjusted, rule};
+}
+
+function registerRetirementEvent(person, event){
+  const result=adjustedDeduction(person,event);
+  event.baseDeduction=result.baseDeduction;
+  event.reductionYears=result.reductionYears;
+  event.adjustedDeduction=result.adjustedDeduction;
+  event.taxableRetirementIncome=Math.max(0,(event.amount-event.adjustedDeduction)/2);
+  event.tax=retirementTaxTotal(event.taxableRetirementIncome);
+  event.netAmount=event.amount-event.tax;
+  retirementEvents[person].push(event);
+  return event;
+}
+
+function accountStep(key, balance, contribution, rate, age, endContributionAge){
+  let b = retirementAccounts[key] ?? balance;
+  if(age > n(endContributionAge) && n(endContributionAge)>0) contribution = 0;
+  b = b * (1 + rate/100);
+  if(age <= n(endContributionAge) || n(endContributionAge)===0) b += contribution;
+  retirementAccounts[key] = Math.max(0,b);
+  return retirementAccounts[key];
+}
+
+function accountPayout(key, person, balance, startAge, mode, period, serviceYears, age, year, label){
+  if(age < startAge) return {income:0,lump:0,remaining:balance,event:null};
+  const opening = retirementAccounts[key] ?? balance;
+  const stateKey = key + "_payout";
+  if(!retirementAccounts[stateKey]){
+    let lump = 0, calc=null;
+    if(mode === 'lump' || mode === 'hybrid'){
+      const event={
+        person, kind:'dc', year, age, amount:opening,
+        serviceYears:Math.max(1,Number(serviceYears)||0),
+        window:intervalFromEnd(age,Math.max(1,Number(serviceYears)||0)),
+        label
+      };
+      calc=registerRetirementEvent(person,event);
+      if(mode === 'lump') lump=opening;
+      if(mode === 'hybrid'){
+        lump=Math.min(opening,calc.adjustedDeduction);
+        // 併用の場合、課税対象になるのは一時金として受け取る分だけ
+        calc.amount=lump;
+        calc.taxableRetirementIncome=Math.max(0,(lump-calc.adjustedDeduction)/2);
+        calc.tax=retirementTaxTotal(calc.taxableRetirementIncome);
+        calc.netAmount=lump-calc.tax;
+      }
+    }
+    const netLump = calc ? lump - calc.tax : lump;
+    retirementAccounts[stateKey] = {opening, lump, netLump, remaining:opening-lump, event:calc};
+  }
+  const st = retirementAccounts[stateKey];
+  if(mode === 'lump') {
+    retirementAccounts[key] = 0;
+    return {income:0,lump:age===startAge?st.lump:0,remaining:0,event:age===startAge?st.event:null};
+  }
+  const p = Math.max(1, period);
+  const years = age - startAge;
+  if(years >= p) {
+    retirementAccounts[key] = 0;
+    return {income:0,lump:0,remaining:0,event:null};
+  }
+  const annualIncome = st.remaining / p;
+  const remaining = Math.max(0, st.remaining - annualIncome * (years + 1));
+  retirementAccounts[key] = remaining;
+  return {income:annualIncome,lump:age===startAge?st.netLump:0,remaining,event:age===startAge?st.event:null};
+}
+
+function nisaStep(key,balance,contribution,rate,age,startAge,mode,period){
+  let b = retirementAccounts[key] ?? balance;
+  b = b * (1 + rate/100);
+  if(age < startAge) b += contribution;
+  else if(mode === 'annuity'){
+    const p=Math.max(1,period);
+    const income = Math.min(b,b/p);
+    b -= income;
+    retirementAccounts[key]=Math.max(0,b);
+    return {income,lump:0,balance:b};
+  } else if(mode === 'lump' && age===startAge){
+    const lump=b;
+    retirementAccounts[key]=0;
+    return {income:0,lump,balance:0};
+  }
+  retirementAccounts[key]=Math.max(0,b);
+  return {income:0,lump:0,balance:Math.max(0,b)};
+}
+
+function addRetirementEventRow(event, person){
+  if(!event) return;
+  event.displayPerson=person==='husband'?'夫':'妻';
+}
+
+// NISA・iDeCoの拠出額と企業型DCの自分負担分は、本人の給料（収入）から差し引く。単位は万円。
+// NISAは受取開始年齢より前、iDeCo・DCは拠出終了年齢まで（0は年齢制限なし）。DCは自分負担分のみ（会社負担分は差し引かない）。
+function salaryDeductions(person, age){
+ const nisa = age < n(person+'NisaStartAge') ? n(person+'NisaContribution') : 0;
+ const idecoEnd = n(person+'IdecoEndContributionAge');
+ const ideco = (idecoEnd===0 || age<=idecoEnd) ? n(person+'IdecoContribution') : 0;
+ const dcEnd = n(person+'CorporateDCEndContributionAge');
+ const dcSelf = (dcEnd===0 || age<=dcEnd) ? Math.max(0, Math.min(n(person+'CorporateDCSelfContribution'), n(person+'CorporateDCContribution'))) : 0;
+ return nisa + ideco + dcSelf;
+}
+
+// iDeCo拠出額と企業型DC自分負担分は全額が所得控除（小規模企業共済等掛金控除）の対象。
+// 節税額＝控除対象額×（選択した所得税率×1.021＋住民税10%）で概算する。単位は万円。
+function taxSavingFor(person, age){
+  const idecoEnd=n(person+'IdecoEndContributionAge');
+  const ideco=(idecoEnd===0 || age<=idecoEnd) ? n(person+'IdecoContribution') : 0;
+  const dcEnd=n(person+'CorporateDCEndContributionAge');
+  let dcSelf=0;
+  if(dcEnd===0 || age<=dcEnd){
+    dcSelf=Math.max(0, Math.min(n(person+'CorporateDCSelfContribution'), n(person+'CorporateDCContribution')));
+  }
+  const base=ideco+dcSelf;
+  if(base<=0) return 0;
+  const rate=n(person+'TaxRate')/100;
+  return base*(rate*1.021+0.10);
+}
+
+// iDeCo拠出限度額（会社員・第2号、単位は万円/年）。令和7年の年金制度改正で2026年12月分から引き上げ。
+// 改正前：企業年金なしは月2.3万円。企業型DC等がある場合はiDeCo分が月2万円、かつDC等との合計で月5.5万円。
+// 改正後：企業年金等と合わせて月6.2万円（年74.4万円）に一本化。
+// 2026年は11か月が旧上限・12月分から新上限のため、月額上限を月数で按分した年額で判定する。
+// 企業型DCの拠出がある年は「iDeCo単独の上限」と「DC＋iDeCoの合算上限」の両方を判定する。
+// 判定は警告表示のみで、計算（節税額を含む）は入力どおり行う。
+function idecoLimitHits(person, age, year){
+  const idecoEnd=n(person+'IdecoEndContributionAge');
+  if(!(idecoEnd===0 || age<=idecoEnd)) return [];
+  const ideco=n(person+'IdecoContribution');
+  if(ideco<=0) return [];
+  const dcEnd=n(person+'CorporateDCEndContributionAge');
+  const dc=(dcEnd===0 || age<=dcEnd) ? n(person+'CorporateDCContribution') : 0;
+  const oldMonths = year<2026 ? 12 : (year===2026 ? 11 : 0);
+  const newMonths = 12-oldMonths;
+  // 金額の比較は0.1万円（千円）単位に丸めて行う（浮動小数点誤差の回避）
+  const over=(actual,limit)=> Math.round(actual*10) > Math.round(limit*10);
+  const hits=[];
+  if(dc>0){
+    const idecoCap = 2.0*oldMonths + Math.max(0, 6.2-dc/12)*newMonths;
+    if(over(ideco, idecoCap)) hits.push({person, year, kind:'ideco', limit:idecoCap, actual:ideco});
+    const combinedCap = 5.5*oldMonths + 6.2*newMonths;
+    if(over(ideco+dc, combinedCap)) hits.push({person, year, kind:'combined', limit:combinedCap, actual:ideco+dc});
+  } else {
+    const cap = 2.3*oldMonths + 6.2*newMonths;
+    if(over(ideco, cap)) hits.push({person, year, kind:'ideco', limit:cap, actual:ideco});
+  }
+  return hits;
+}
+
+function fmtMan(x){
+  const v=Math.round(x*10)/10;
+  return (Number.isInteger(v) ? v.toLocaleString('ja-JP') : v.toFixed(1)) + '万円';
+}
+
+function renderLimitWarnings(hits){
+  const el=$('limitWarnings');
+  if(!el) return;
+  if(!hits.length){ el.innerHTML=''; return; }
+  // 同じ人・種類・限度額・入力額が続く年は範囲にまとめる
+  const groups=new Map();
+  for(const h of hits){
+    const key=[h.person,h.kind,Math.round(h.limit*10),Math.round(h.actual*10)].join('|');
+    if(!groups.has(key)) groups.set(key,{...h,from:h.year,to:h.year});
+    else groups.get(key).to=h.year;
+  }
+  const lines=[...groups.values()].map(g=>{
+    const who=g.person==='husband'?'夫':'妻';
+    const yrs=g.from===g.to?`${g.from}年`:`${g.from}〜${g.to}年`;
+    if(g.kind==='combined') return `⚠ ${who}：${yrs}は、企業型DCとiDeCoの合算（年${fmtMan(g.actual)}）が拠出限度額（年${fmtMan(g.limit)}）を超えています。`;
+    return `⚠ ${who}：${yrs}は、iDeCo年間拠出額（年${fmtMan(g.actual)}）が拠出限度額（年${fmtMan(g.limit)}）を超えています。`;
+  });
+  el.innerHTML=lines.join('<br>')+'<br>※上限を超える拠出は実際にはできません。計算と節税額は入力どおりで概算しています。限度額は2026年12月分から引き上げられます（企業年金等と合わせて月6.2万円）。';
+}
+
+function calc(){
+ try {
+  Object.keys(retirementAccounts).forEach(k=>delete retirementAccounts[k]);
+  retirementEvents.husband=[]; retirementEvents.wife=[];
+  const start=n('startYear'), hStartAge=n('husbandAge'), endAge=n('endAge');
+  const years=Math.max(1, endAge - hStartAge + 1);
+  const inf=n('inflation')/100;
+  const sRate=n('savingsRate')/100, iRate=n('investRate')/100;
+  const childCount=Number($('childCount').value);
+  
+  let savings = n('currentSavings');
+  let invest = n('currentInvest');
+  let mortgage = n('mortgageBalance');
+  
+  const rows=[];
+  const limitHits=[];
+  
+  for(let i=0;i<years;i++){
+   const year=start+i;
+   const ha=hStartAge+i;
+   const wa=n('wifeAge')+i;
+   
+   // 各子供の年齢配列を取得
+   const childAges=[];
+   let anyChildLiving = false;
+   let totalEdu = 0;
+   const indAge = n('childIndependentAge');
+   
+   for(let c=1; c<=childCount; c++){
+    const initialAge = n(`child${c}Age`);
+    const ca = initialAge + i;
+    childAges.push(ca);
+    
+    if(ca < indAge){
+     anyChildLiving = true;
+    }
+    
+    if(ca >= 6 && ca < 18){
+     totalEdu += n('eduSchool');
+    } else if(ca >= 18 && ca < 22){
+     totalEdu += n('eduUni');
+    }
+   }
+   
+   // 住宅ローン残高の更新と返済
+   let mPayment = 0;
+   if(mortgage > 0) {
+    mortgage = mortgage * (1 + n('mortgageRate')/100);
+    if(ha <= n('mortgageEndAge')) {
+     mPayment = Math.min(mortgage, n('mortgageAnnual'));
+     mortgage -= mPayment;
+    }
+   }
+   
+   // 退職金：退職所得控除の重複調整を計算してから資産へ加算
+   let hRetirementEvent=null, wRetirementEvent=null;
+   if(ha === n('husbandRetireAge')) {
+    hRetirementEvent=registerRetirementEvent('husband',{
+      person:'husband', kind:'retirement', year, age:ha, amount:n('husbandRetirementBonus'),
+      serviceYears:Math.max(1,n('husbandRetirementServiceYears')),
+      window:intervalFromEnd(ha,n('husbandRetirementServiceYears')), label:'夫・退職金'
+    });
+    savings += hRetirementEvent.netAmount;
+   }
+   if(wa === n('wifeRetireAge')) {
+    wRetirementEvent=registerRetirementEvent('wife',{
+      person:'wife', kind:'retirement', year, age:wa, amount:n('wifeRetirementBonus'),
+      serviceYears:Math.max(1,n('wifeRetirementServiceYears')),
+      window:intervalFromEnd(wa,n('wifeRetirementServiceYears')), label:'妻・退職金'
+    });
+    savings += wRetirementEvent.netAmount;
+   }
+   
+   // 収入・資産形成計算
+   // 夫：現役 → 60歳から再雇用
+   let hInc = 0;
+   const hRetireAge = n('husbandRetireAge');
+   if(ha < 60) {
+    hInc = n('husbandIncome') * Math.pow(1 + n('husbandGrowth')/100, i);
+   } else if(ha < hRetireAge) {
+    const reemploymentYears = ha - 60;
+    hInc = n('husbandReemploymentIncome') *
+           Math.pow(1 + n('husbandReemploymentGrowth')/100, reemploymentYears);
+   }
+
+   // 妻の現役収入
+   let wInc = 0;
+   if(wa < n('wifeRetireAge')) {
+    wInc = n('wifeIncome') * Math.pow(1 + n('wifeGrowth')/100, i);
+   }
+
+   // 公的年金
+   const hPensionStart = n('husbandPensionStartAge') || 65;
+   if(ha >= hPensionStart){
+    const diff=hPensionStart-65;
+    const factor=diff<0 ? 1+diff*0.048 : 1+diff*0.084;
+    hInc += n('husbandPension')*factor;
+   }
+   const wPensionStart = n('wifePensionStartAge') || 65;
+   if(wa >= wPensionStart){
+    const diff=wPensionStart-65;
+    const factor=diff<0 ? 1+diff*0.048 : 1+diff*0.084;
+    wInc += n('wifePension')*factor;
+   }
+
+   // 企業年金・個人年金（指定期間のみ受給。50年＝終身の簡易モデル）
+   const withinPensionPeriod=(age,start,period)=> age>=start && age < start + period;
+   if(withinPensionPeriod(ha,n('husbandCorporatePensionStartAge'),n('husbandCorporatePensionPeriod')||20)) hInc += n('husbandCorporatePension');
+   if(withinPensionPeriod(ha,n('husbandPrivatePensionStartAge'),n('husbandPrivatePensionPeriod')||20)) hInc += n('husbandPrivatePension');
+   if(withinPensionPeriod(wa,n('wifeCorporatePensionStartAge'),n('wifeCorporatePensionPeriod')||20)) wInc += n('wifeCorporatePension');
+   if(withinPensionPeriod(wa,n('wifePrivatePensionStartAge'),n('wifePrivatePensionPeriod')||20)) wInc += n('wifePrivatePension');
+
+   // NISA
+   const hn=nisaStep('husbandNisa',n('husbandNisaBalance'),n('husbandNisaContribution'),n('husbandNisaRate'),ha,n('husbandNisaStartAge'),$('husbandNisaMode').value,n('husbandNisaPeriod'));
+   const wn=nisaStep('wifeNisa',n('wifeNisaBalance'),n('wifeNisaContribution'),n('wifeNisaRate'),wa,n('wifeNisaStartAge'),$('wifeNisaMode').value,n('wifeNisaPeriod'));
+   hInc += hn.income; wInc += wn.income;
+   savings += hn.lump + wn.lump;
+
+   // 企業型DC
+   const hdcBal=accountStep('husbandCorporateDC',n('husbandCorporateDCBalance'),n('husbandCorporateDCContribution'),n('husbandCorporateDCRate'),ha,'husbandCorporateDCEndContributionAge');
+   const wdcBal=accountStep('wifeCorporateDC',n('wifeCorporateDCBalance'),n('wifeCorporateDCContribution'),n('wifeCorporateDCRate'),wa,'wifeCorporateDCEndContributionAge');
+   const hdc=accountPayout('husbandCorporateDC','husband',hdcBal,n('husbandCorporateDCStartAge'),$('husbandCorporateDCMode').value,n('husbandCorporateDCPeriod'),n('husbandCorporateDCServiceYears'),ha,year,'夫・企業型DC');
+   const wdc=accountPayout('wifeCorporateDC','wife',wdcBal,n('wifeCorporateDCStartAge'),$('wifeCorporateDCMode').value,n('wifeCorporateDCPeriod'),n('wifeCorporateDCServiceYears'),wa,year,'妻・企業型DC');
+   hInc += hdc.income; wInc += wdc.income;
+   savings += hdc.lump + wdc.lump;
+
+   // iDeCo
+   const hidBal=accountStep('husbandIdeco',n('husbandIdecoBalance'),n('husbandIdecoContribution'),n('husbandIdecoRate'),ha,'husbandIdecoEndContributionAge');
+   const widBal=accountStep('wifeIdeco',n('wifeIdecoBalance'),n('wifeIdecoContribution'),n('wifeIdecoRate'),wa,'wifeIdecoEndContributionAge');
+   const hid=accountPayout('husbandIdeco','husband',hidBal,n('husbandIdecoStartAge'),$('husbandIdecoMode').value,n('husbandIdecoPeriod'),n('husbandIdecoServiceYears'),ha,year,'夫・iDeCo');
+   const wid=accountPayout('wifeIdeco','wife',widBal,n('wifeIdecoStartAge'),$('wifeIdecoMode').value,n('wifeIdecoPeriod'),n('wifeIdecoServiceYears'),wa,year,'妻・iDeCo');
+   hInc += hid.income; wInc += wid.income;
+   savings += hid.lump + wid.lump;
+   
+   // 節税額（iDeCo・企業型DC自分負担分の所得控除による節税）を預貯金に加算
+   const taxSaving = taxSavingFor('husband', ha) + taxSavingFor('wife', wa);
+   // NISA・iDeCoの拠出額と企業型DCの自分負担分を、給料（収入）から差し引く
+   hInc -= salaryDeductions('husband', ha);
+   wInc -= salaryDeductions('wife', wa);
+   limitHits.push(...idecoLimitHits('husband', ha, year), ...idecoLimitHits('wife', wa, year));
+   
+   // 生活費判定（子供が全員独立していれば夫婦のみ）
+   const livingCost = (anyChildLiving ? n('baseLiving') : n('postLiving')) * Math.pow(1 + inf, i);
+   
+   const totalIncome = hInc + wInc;
+   const totalExpense = livingCost + totalEdu + mPayment;
+   const netCashFlow = totalIncome - totalExpense;
+   
+   savings = savings * (1 + sRate) + netCashFlow + taxSaving;
+   invest = invest * (1 + iRate);
+   
+   const retirementAsset =
+      (retirementAccounts.husbandNisa || 0) + (retirementAccounts.wifeNisa || 0) +
+      (retirementAccounts.husbandCorporateDC || 0) + (retirementAccounts.wifeCorporateDC || 0) +
+      (retirementAccounts.husbandIdeco || 0) + (retirementAccounts.wifeIdeco || 0);
+   const totalAsset = savings + invest + retirementAsset;
+   const yearRetirementEvents=[];
+   if(hRetirementEvent) yearRetirementEvents.push(hRetirementEvent);
+   if(wRetirementEvent) yearRetirementEvents.push(wRetirementEvent);
+   [hdc,hid,wdc,wid].forEach(x=>{ if(x.event) yearRetirementEvents.push(x.event); });
+   
+   rows.push({
+    year, ha, wa, childAges,
+    hInc, wInc, totalEdu, livingCost, mPayment, mortgageBalance: mortgage, totalAsset, retirementAsset, taxSaving,
+    retirementEvents:yearRetirementEvents
+   });
+  }
+  
+  lastRows = rows;
+  
+  const minAsset = Math.min(...rows.map(r => r.totalAsset));
+  const shortfall = minAsset < 0 ? Math.abs(minAsset) : 0;
+  const finalAsset = rows[rows.length - 1].totalAsset;
+  const firstNegative = rows.find(r => r.totalAsset < 0);
+  
+  $('mSafeAge').textContent = firstNegative ? `${firstNegative.ha}歳時点（赤字）` : `終了時（夫${endAge}歳）までクリア`;
+  $('mSafeAge').className = 'value ' + (firstNegative ? 'warn' : 'good');
+  $('mShortfall').textContent = yen(shortfall);
+  $('mShortfall').className = 'value ' + (shortfall > 0 ? 'warn' : 'good');$('mMinAsset').textContent = yen(minAsset);
+  $('mMinAsset').className = 'value ' + (minAsset < 0 ? 'warn' : 'good');$('mFinalAsset').textContent = yen(finalAsset);
+  $('mFinalAsset').className = 'value ' + (finalAsset < 0 ? 'warn' : 'good');$('mTaxSavingTotal').textContent = yen(rows.reduce((a,r)=>a+(r.taxSaving||0),0));$('summary').innerHTML = `・子供人数: ${childCount}人<br>` +
+                           `・夫60歳から再雇用：年間${n('husbandReemploymentIncome')}万円、年変動率${n('husbandReemploymentGrowth')}%<br>` +
+                           `・夫公的年金：${n('husbandPensionStartAge')}歳開始（65歳基準${n('husbandPension')}万円）<br>` +
+                           `・NISA：夫婦それぞれ現在残高・年間拠出・運用利率・受取方法を反映<br>` +
+                           `・企業型DC・iDeCo：残高・拠出・運用・受取方法を反映<br>・iDeCo・DC自分負担分の節税額：選択した所得税率で概算し、拠出している年だけ預貯金に加算<br>・NISA・iDeCoの拠出額とDC自分負担分：拠出している年は、本人の収入（給料）から差し引いて計算<br>` +
+                           `・妻公的年金：${n('wifePensionStartAge')}歳開始（65歳基準${n('wifePension')}万円）<br>` +
+                           `・夫婦の企業年金・DC・iDeCo・個人年金を各開始年齢から反映<br>` +
+                           `・夫退職金(${n('husbandRetirementBonus')}万円)を${n('husbandRetireAge')}歳時に反映、勤続${n('husbandRetirementServiceYears')}年<br>` +
+                           `・妻退職金(${n('wifeRetirementBonus')}万円)を${n('wifeRetireAge')}歳時に反映、勤続${n('wifeRetirementServiceYears')}年<br>` +
+                           `・退職所得控除：4年・9年・19年の重複調整を受取順に反映`;
+  
+  renderLimitWarnings(limitHits);
+  renderRetirementTable(rows);
+  renderTable(rows, childCount);
+  drawChart(rows);
+ } catch(e) {
+  console.error(e);
+ }
+}
+
+function renderRetirementTable(rows){
+ const events=rows.flatMap(r=>r.retirementEvents||[]);
+ const wrap=$('retirementTableWrap');
+ if(!wrap) return;
+ if(!events.length){ wrap.innerHTML='<p class="note">退職金・DC・iDeCoの一時金受取が設定されていないため、退職所得控除の対象イベントはありません。</p>'; return; }
+ wrap.innerHTML='<div class="tablewrap"><table><thead><tr><th>年</th><th>年齢</th><th>受取人</th><th>種類</th><th>一時金</th><th>勤続・加入年数</th><th>基礎控除</th><th>重複調整年数</th><th>調整後控除</th><th>退職所得金額</th><th>税額（所得税・住民税）</th><th>手取り</th><th>適用ルール</th></tr></thead><tbody>'+events.map(e=>
+  `<tr><td>${e.year}</td><td>${e.age}</td><td>${e.displayPerson||''}</td><td>${e.label}</td><td>${Math.round(e.amount).toLocaleString()}</td><td>${Math.ceil(e.serviceYears)}</td><td>${Math.round(e.baseDeduction).toLocaleString()}</td><td>${Math.round(e.reductionYears)}</td><td>${Math.round(e.adjustedDeduction).toLocaleString()}</td><td>${Math.round(e.taxableRetirementIncome).toLocaleString()}</td><td>${Math.round(e.tax||0).toLocaleString()}</td><td>${Math.round(e.netAmount!==undefined?e.netAmount:e.amount).toLocaleString()}</td><td style="text-align:left;white-space:normal;min-width:260px">${e.rule}</td></tr>`
+ ).join('')+'</tbody></table></div>';
+}
+
+function renderTable(rows, childCount){
+ const childThs = Array.from({length: childCount}, (_, i) => `子${i+1}年齢`);
+ const th=['年','夫年齢','妻年齢',...childThs,'夫収入','妻収入','収入合計','節税額','教育費','生活費','住宅ローン返済','ローン残高','総資産残高'];
+ $('table').querySelector('thead').innerHTML='<tr>'+th.map(x=>`<th>${x}</th>`).join('')+'</tr>';
+ 
+ $('table').querySelector('tbody').innerHTML=rows.map(r=>{
+  const childTds = r.childAges.map(ca => `<td>${ca}</td>`).join('');
+  return `<tr><td>${r.year}</td><td>${r.ha}</td><td>${r.wa}</td>${childTds}` +
+         `<td>${Math.round(r.hInc).toLocaleString()}</td>` +
+         `<td>${Math.round(r.wInc).toLocaleString()}</td>` +
+         `<td>${Math.round(r.hInc+r.wInc).toLocaleString()}</td>` +
+         `<td>${Math.round(r.taxSaving||0).toLocaleString()}</td>` +
+         `<td>${Math.round(r.totalEdu).toLocaleString()}</td>` +
+         `<td>${Math.round(r.livingCost).toLocaleString()}</td>` +
+         `<td>${Math.round(r.mPayment).toLocaleString()}</td>` +
+         `<td>${Math.round(r.mortgageBalance).toLocaleString()}</td>` +
+         `<td class="${r.totalAsset<0?'danger':''}">${Math.round(r.totalAsset).toLocaleString()}</td></tr>`;
+ }).join('');
+}
+
+let chart;
+function drawChart(rows){
+ const c=$('chart'), ctx=c.getContext('2d');
+ if(!c) return;
+ if(chart) chart.destroy();
+ const w=c.clientWidth||300, h=c.clientHeight||300;
+ if(w===0 || h===0) return;
+ const dpr=devicePixelRatio||1;
+ c.width=w*dpr; c.height=h*dpr;
+ ctx.scale(dpr,dpr);
+ const pad={l:55,r:20,t:20,b:40};
+ const min=Math.min(0,...rows.map(r=>r.totalAsset)), max=Math.max(1,...rows.map(r=>r.totalAsset));
+ const X=i=>pad.l+i*(w-pad.l-pad.r)/(rows.length-1);
+ const Y=v=>pad.t+(max-v)*(h-pad.t-pad.b)/(max-min||1);
+ ctx.strokeStyle='#cbd5df'; ctx.lineWidth=1;
+ for(let j=0;j<=5;j++){
+  let v=min+(max-min)*j/5, y=Y(v);
+  ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
+  ctx.fillStyle='#64748b'; ctx.font='11px sans-serif'; ctx.fillText(Math.round(v).toLocaleString(),5,y+4);
+ }
+ ctx.strokeStyle='#17324d'; ctx.lineWidth=2; ctx.beginPath();
+ rows.forEach((r,i)=>{let x=X(i),y=Y(r.totalAsset);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+ ctx.stroke();
+ ctx.strokeStyle='#b42318'; ctx.setLineDash([5,4]); ctx.beginPath();
+ ctx.moveTo(pad.l,Y(0)); ctx.lineTo(w-pad.r,Y(0)); ctx.stroke();
+ ctx.setLineDash([]); ctx.fillStyle='#64748b'; ctx.font='11px sans-serif';
+ ctx.textAlign='center';
+ rows.forEach((r,i)=>{ if(r.year%5===0){ const x=X(i); ctx.beginPath(); ctx.moveTo(x,h-pad.b); ctx.lineTo(x,h-pad.b+5); ctx.stroke(); ctx.fillText(String(r.year),x,h-12); } });
+ ctx.textAlign='left';
+ if(rows[0].year%5!==0) ctx.fillText(String(rows[0].year),pad.l,h-12);
+ ctx.textAlign='right';
+ if(rows[rows.length-1].year%5!==0) ctx.fillText(String(rows[rows.length-1].year),w-pad.r,h-12);
+ ctx.textAlign='left';
+ ctx.fillStyle='#17324d'; ctx.fillText('世帯の総資産残高（万円）',pad.l,13);
+}
+
+// 初期化実行
+updateChildInputs();
+
+baseIds.forEach(id=>{
+ const el = $(id);
+ if(el && id !== 'childCount') el.addEventListener('input', calc);
+});
+window.addEventListener('resize',()=>drawChart(lastRows));
+</script>
+</body></html>
